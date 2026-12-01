@@ -7,6 +7,12 @@ transcribed by OpenAI's `gpt-4o-transcribe` and typed into the focused field.
 It transcribes French, English or both mixed in one sentence, never
 translating, and can be given a vocabulary of names and jargon to spell right.
 
+<p align="center">
+  <img src="docs/screenshots/bubble.png" width="260" alt="The mic bubble above the keyboard">
+  <img src="docs/screenshots/recording.png" width="260" alt="Recording: ✕ to cancel, the voice waves, ✓ to type, and ⚙ above">
+  <img src="docs/screenshots/settings.png" width="260" alt="The settings screen: setup checks and how to use">
+</p>
+
 ## Install
 
 You need bash, a JDK 17 or newer, the Android SDK (found through `sdk.dir` in
