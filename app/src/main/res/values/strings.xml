@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Papote</string>
+    <string name="service_label">Papote dictation</string>
+    <string name="service_description">Shows a mic bubble above the keyboard. Tap it to record, then ✓ types the transcription into the focused field and ✕ cancels. Or hold it while speaking and let go to type; slide onto ✕ to cancel. Drag it to move it.</string>
+</resources>
