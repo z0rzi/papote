@@ -147,7 +147,7 @@ class DictationService : AccessibilityService() {
             return openApp()
         }
         startField = TextInserter.focusedField(this)
-        precedingText = startField?.let(TextInserter::textBeforeCursor) ?: ""
+        precedingText = TextInserter.textBeforeCursor(this)
         val r = Recorder(bubble::setLevel)
         try {
             r.start()

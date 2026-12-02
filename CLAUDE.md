@@ -33,10 +33,13 @@ tests: every change is verified on the phone.
   their screen edge (gravity END/START, x = 0). Any new overlay window needs both, or it flicks when
   resized or moved. A window that never resizes may sit at a fixed x from its edge (the ⚙, centred
   above ✓).
+- Text is typed through the service's input connection (`flagInputMethodEditor`, Android 13+),
+  like a keyboard, never with `ACTION_SET_TEXT`: setting a field's text from outside bypasses the
+  app and the keyboard. Keep saved its own copy without the dictation, Gboard kept typing at the
+  old cursor, and Obsidian (a WebView, which reports the text its page draws) rewrote the whole
+  note. Read the text around the cursor through the connection too (`getSurroundingText`).
 - Compose apps report their host view as the input-focused node; the editable field is a focused
-  descendant (`TextInserter.focusedFieldUnder`). Compose also shows `ACTION_SET_TEXT` only on its
-  next frame, hence the retries in `showsText` before falling back to paste: a fallback taken too
-  early types the text twice.
+  descendant (`TextInserter.focusedFieldUnder`), used by the paste fallback.
 - An exception escaping `DictationService` makes Android turn the service off: callbacks run inside
   `guarded`.
 - When removing an overlay view, remove it before resetting its state (`hideGear`): a reset drawn

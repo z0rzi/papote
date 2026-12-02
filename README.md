@@ -46,11 +46,11 @@ Rerun it after any code change. The settings saved in the app survive.
 | ⚙ above the pill | Shown for the first 3 s of a recording. Tap it, or slide up to it, to cancel and open the settings. |
 | Drag the bubble | Moves it. It snaps to the nearer screen edge; on the left edge the pill is mirrored. |
 
-When no text field is focused as the transcription arrives, it is typed into
-the field focused when the recording started, if that field is still there,
-and otherwise goes to the clipboard. Fields that report no cursor, like
-Telegram's, get the text pasted. A recording shorter than 0.4 s, such as an
-accidental double tap, is discarded.
+The text is typed at the cursor the way the keyboard types, so the app sees an
+ordinary edit (Android 13+). When no text field is focused as the transcription
+arrives, it is pasted into the field focused when the recording started, if
+that field is still there, and otherwise goes to the clipboard. A recording
+shorter than 0.4 s, such as an accidental double tap, is discarded.
 
 The settings screen (the Papote app) shows the setup checks, a "How to use"
 card with these gestures, the API key in use (masked), the vocabulary, and a
