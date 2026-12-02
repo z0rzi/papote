@@ -86,7 +86,7 @@ class DictationService : AccessibilityService() {
     private fun refresh() {
         val keyboard = keyboard()
         when {
-            keyboard != null && !sliding(keyboard) -> bubble.showAbove(keyboard.top)
+            keyboard != null && docked(keyboard) -> bubble.showAbove(keyboard.top)
             // Not while a recording or transcription is on: it stays put.
             bubble.state == State.IDLE -> bubble.fadeOut()
         }
@@ -106,11 +106,13 @@ class DictationService : AccessibilityService() {
     }
 
     /**
-     * Sliding in or out: while it opens or closes, a keyboard is reported at
-     * each step of its slide, part of it below the screen, and the bubble
-     * would bob along with it.
+     * At rest against the bottom of the screen, where the bubble can follow it.
+     * Otherwise it is reported at each step of a move, and the bubble would
+     * jump along with it: below the screen while it slides in or out, shrunk
+     * and lifted with its app while a swipe up from the bottom goes to the
+     * recent apps.
      */
-    private fun sliding(keyboard: Rect) = keyboard.bottom > screenBottom()
+    private fun docked(keyboard: Rect) = keyboard.bottom == screenBottom()
 
     private fun screenBottom(): Int {
         val windowManager = getSystemService(WindowManager::class.java)
