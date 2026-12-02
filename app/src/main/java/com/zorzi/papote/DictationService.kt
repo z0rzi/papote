@@ -5,6 +5,9 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.graphics.Region
+import android.graphics.RegionIterator
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -88,9 +91,30 @@ class DictationService : AccessibilityService() {
 
     private fun keyboardTop(): Int? {
         val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } ?: return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val region = Region()
+            keyboard.getRegionInScreen(region)
+            return widestRect(region)?.top
+        }
         val bounds = Rect()
         keyboard.getBoundsInScreen(bounds)
         return bounds.top.takeIf { !bounds.isEmpty }
+    }
+
+    /**
+     * The keyboard itself, without what sticks out of it: Gboard adds the
+     * popup of a pressed top-row key to its window's region, above the keys,
+     * and the bounds of that region rose with every such keystroke, and the
+     * bubble with them.
+     */
+    private fun widestRect(region: Region): Rect? {
+        val iterator = RegionIterator(region)
+        val rect = Rect()
+        var widest: Rect? = null
+        while (iterator.next(rect)) {
+            if (widest == null || rect.width() > widest.width()) widest = Rect(rect)
+        }
+        return widest
     }
 
     private fun start() {
