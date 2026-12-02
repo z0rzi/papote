@@ -10,7 +10,9 @@ import android.graphics.RegionIterator
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.DisplayMetrics
 import android.util.Log
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -82,23 +84,39 @@ class DictationService : AccessibilityService() {
     }
 
     private fun refresh() {
-        val keyboardTop = keyboardTop()
+        val keyboard = keyboard()
         when {
-            keyboardTop != null -> bubble.showAbove(keyboardTop)
-            bubble.state == State.IDLE -> bubble.hide()
+            keyboard != null && !sliding(keyboard) -> bubble.showAbove(keyboard.top)
+            // Not while a recording or transcription is on: it stays put.
+            bubble.state == State.IDLE -> bubble.fadeOut()
         }
     }
 
-    private fun keyboardTop(): Int? {
+    /** The keyboard's area on screen. */
+    private fun keyboard(): Rect? {
         val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } ?: return null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val region = Region()
             keyboard.getRegionInScreen(region)
-            return widestRect(region)?.top
+            return widestRect(region)
         }
         val bounds = Rect()
         keyboard.getBoundsInScreen(bounds)
-        return bounds.top.takeIf { !bounds.isEmpty }
+        return bounds.takeIf { !it.isEmpty }
+    }
+
+    /**
+     * Sliding in or out: while it opens or closes, a keyboard is reported at
+     * each step of its slide, part of it below the screen, and the bubble
+     * would bob along with it.
+     */
+    private fun sliding(keyboard: Rect) = keyboard.bottom > screenBottom()
+
+    private fun screenBottom(): Int {
+        val windowManager = getSystemService(WindowManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return windowManager.maximumWindowMetrics.bounds.bottom
+        @Suppress("DEPRECATION")
+        return DisplayMetrics().also(windowManager.defaultDisplay::getRealMetrics).heightPixels
     }
 
     /**

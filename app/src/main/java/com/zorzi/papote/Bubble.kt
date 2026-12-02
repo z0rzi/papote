@@ -102,6 +102,8 @@ class Bubble(
     }
 
     private var shown = false
+    /** Fading out before its removal: no longer reachable. */
+    private var leaving = false
     private var keyboardTop: Int? = null
     private var gesture = Gesture.NONE
     private var expander: ValueAnimator? = null
@@ -123,6 +125,7 @@ class Bubble(
         resize(pillWidth)
         animateExpansion(1f)
         showGear()
+        settleAlpha()
     }
 
     /** The pill closes into a spinner. */
@@ -134,6 +137,17 @@ class Bubble(
     fun idle() {
         view.state = BubbleView.State.IDLE
         collapse()
+        settleAlpha()
+    }
+
+    /** Faint while it just waits, so it hides less of what is under it. */
+    private fun restingAlpha() =
+        if (view.state == BubbleView.State.IDLE && gesture == Gesture.NONE) IDLE_ALPHA else 1f
+
+    /** Fades to its resting opacity; not while fading out, which it would stop. */
+    private fun settleAlpha() {
+        if (!shown || leaving) return
+        view.animate().alpha(restingAlpha()).setDuration(FADE_MILLIS).start()
     }
 
     private fun collapse() {
@@ -156,6 +170,12 @@ class Bubble(
         gear.setOnClickListener { if (view.state == BubbleView.State.RECORDING) settings() }
         view.setOnTouchListener { _, e ->
             guard {
+                if (leaving) return@guard run { gesture = Gesture.NONE }
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    // At once under the finger, even midway through a fade.
+                    view.animate().cancel()
+                    view.alpha = 1f
+                }
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         downX = e.rawX; downY = e.rawY
@@ -218,6 +238,7 @@ class Bubble(
                         gesture = Gesture.NONE
                     }
                 }
+                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) settleAlpha()
             }
             true
         }
@@ -293,9 +314,16 @@ class Bubble(
         gear.reset()
     }
 
-    /** Shows the bubble, or moves it, to sit above a keyboard whose top edge is at `top`. */
+    /**
+     * Shows the bubble, fading in, or moves it, to sit above a keyboard whose
+     * top edge is at `top`.
+     */
     fun showAbove(top: Int) {
         keyboardTop = top
+        if (leaving) {
+            leaving = false
+            settleAlpha()
+        }
         if (gesture == Gesture.DRAG || snapper?.isRunning == true) return
         val gravity = params.gravity
         dock()
@@ -305,22 +333,45 @@ class Bubble(
         params.y = y
         if (shown) update()
         else {
+            view.alpha = 0f
             windowManager.addView(view, params)
             shown = true
+            settleAlpha()
         }
         moveGear()
     }
 
+    /** Fades out where it is, then is removed, unless showAbove brings it back meanwhile. */
+    fun fadeOut() {
+        if (!shown || leaving || gesture == Gesture.DRAG) return
+        leaving = true
+        view.animate().alpha(0f).setDuration(FADE_MILLIS).withEndAction {
+            guard {
+                if (view.state == BubbleView.State.IDLE) hide()
+                // A hold begun just before the fade started a recording: keep it on screen.
+                else {
+                    leaving = false
+                    settleAlpha()
+                }
+            }
+        }.start()
+    }
+
     fun hide() {
         if (!shown || gesture == Gesture.DRAG) return
+        view.animate().cancel()
         expander?.cancel()
         snapper?.cancel()
         main.removeCallbacksAndMessages(null)
         gesture = Gesture.NONE
         dock()
         hideGear()
-        windowManager.removeView(view)
+        // Removed at once, before it is reset: removeView let a frame be drawn
+        // first, and the end of a fade-out flashed back to full opacity.
+        // Faded out, it stays transparent: showAbove fades it back in.
+        windowManager.removeViewImmediate(view)
         shown = false
+        leaving = false
         view.expansion = 0f
         params.width = bubbleSize
     }
@@ -391,5 +442,7 @@ class Bubble(
     private companion object {
         /** How long the gear stays reachable after a recording starts. */
         const val GEAR_MILLIS = 3000L
+        const val FADE_MILLIS = 150L
+        const val IDLE_ALPHA = 0.7f
     }
 }
