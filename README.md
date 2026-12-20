@@ -2,7 +2,8 @@
 
 A personal dictation bubble for Android, in the spirit of Wispr Flow. A mic
 bubble sits above the keyboard in every app. Speak, and the text is
-transcribed by OpenAI's `gpt-4o-transcribe` and typed into the focused field.
+transcribed by OpenAI's `gpt-transcribe` (or another model set in the app) and
+typed into the focused field.
 
 It transcribes French, English or both mixed in one sentence, never
 translating, and can be given a vocabulary of names and jargon to spell right.
@@ -53,10 +54,11 @@ that field is still there, and otherwise goes to the clipboard. A recording
 shorter than 0.4 s, such as an accidental double tap, is discarded.
 
 The settings screen (the Papote app) shows the setup checks, a "How to use"
-card with these gestures, the API key in use (masked), the vocabulary, and a
-field to try dictation in. A key pasted and saved there overrides the one
-from install.sh. The vocabulary starts empty: one term per line, `#` for
-comments.
+card with these gestures, the API key in use (masked), the transcription model,
+the vocabulary, and a field to try dictation in. A key pasted and saved there
+overrides the one from install.sh. The model is any ID OpenAI's transcription
+endpoint accepts, `gpt-transcribe` by default. The vocabulary starts empty: one
+term per line, `#` for comments.
 
 ## Why the permissions stay on
 

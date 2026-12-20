@@ -174,9 +174,10 @@ class DictationService : AccessibilityService() {
         bubble.transcribing()
         val ticket = ++generation
         val prompt = Prompt.build(prefs.vocabulary, precedingText)
+        val model = prefs.model
         val apiKey = prefs.apiKey
         network.execute {
-            val result = runCatching { Transcriber.transcribe(recording.wav, prompt, apiKey) }
+            val result = runCatching { Transcriber.transcribe(recording.wav, prompt, model, apiKey) }
             main.post { guarded { if (ticket == generation) deliver(result) } }
         }
     }

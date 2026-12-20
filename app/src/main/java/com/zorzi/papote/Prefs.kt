@@ -19,6 +19,14 @@ class Prefs(context: Context) {
     val installedKey: String
         get() = runCatching { installedKeyFile.readText().trim() }.getOrDefault("")
 
+    /** The OpenAI transcription model. Setting it blank or to the default goes back to following the default. */
+    var model: String
+        get() = prefs.getString("model", null) ?: Transcriber.DEFAULT_MODEL
+        set(value) {
+            val custom = value.trim().takeUnless { it.isEmpty() || it == Transcriber.DEFAULT_MODEL }
+            prefs.edit().putString("model", custom).apply()
+        }
+
     /** The text of a vocab file: one term per line, `#` comments. */
     var vocabulary: String
         get() = prefs.getString("vocabulary", null) ?: ""

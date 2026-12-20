@@ -133,6 +133,7 @@ fun SettingsScreen(prefs: Prefs, resumes: Int) {
             )
             UsageCard()
             KeyCard(prefs, resumes, say)
+            ModelCard(prefs, say)
             VocabularyCard(prefs, say)
             TryCard()
             Spacer(Modifier.height(8.dp))
@@ -326,6 +327,38 @@ private fun KeyCard(prefs: Prefs, resumes: Int, say: (String) -> Unit) {
 
 /** Enough of the key to recognise it, not to use it. */
 private fun masked(key: String) = if (key.length > 12) "${key.take(7)}…${key.takeLast(4)}" else "…"
+
+@Composable
+private fun ModelCard(prefs: Prefs, say: (String) -> Unit) {
+    var saved by remember { mutableStateOf(prefs.model) }
+    var draft by remember { mutableStateOf(saved) }
+    fun save(model: String) {
+        prefs.model = model
+        saved = prefs.model
+        draft = saved
+        say("Model: $saved")
+    }
+    Section("Model", "The OpenAI model that transcribes. Default: ${Transcriber.DEFAULT_MODEL}.") {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            label = { Text("Model ID") },
+            singleLine = true,
+            // No autocorrect or capitals in an ID.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { save(draft) },
+                enabled = draft.isNotBlank() && draft.trim() != saved,
+            ) { Text("Save model") }
+            if (saved != Transcriber.DEFAULT_MODEL) {
+                OutlinedButton(onClick = { save(Transcriber.DEFAULT_MODEL) }) { Text("Use default") }
+            }
+        }
+    }
+}
 
 @Composable
 private fun VocabularyCard(prefs: Prefs, say: (String) -> Unit) {

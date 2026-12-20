@@ -9,30 +9,30 @@ import java.net.URL
 /** Speech to text through OpenAI's transcription endpoint. */
 object Transcriber {
     private const val ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
-    // The one place to change the model.
-    private const val MODEL = "gpt-4o-transcribe"
+    /** Used until another model is set in the app. */
+    const val DEFAULT_MODEL = "gpt-transcribe"
     // Before the one retry of a failed request.
     private const val RETRY_DELAY_MS = 500L
 
     class ApiError(val status: Int, message: String) : IOException(message)
 
     /** Blocking. A network failure or a server error is retried once. */
-    fun transcribe(wav: ByteArray, prompt: String, apiKey: String): String =
+    fun transcribe(wav: ByteArray, prompt: String, model: String, apiKey: String): String =
         try {
-            sendOnce(wav, prompt, apiKey)
+            sendOnce(wav, prompt, model, apiKey)
         } catch (e: IOException) {
             if (e is ApiError && e.status in 400..499 && e.status != 429) throw e
             Thread.sleep(RETRY_DELAY_MS)
-            sendOnce(wav, prompt, apiKey)
+            sendOnce(wav, prompt, model, apiKey)
         }
 
-    private fun sendOnce(wav: ByteArray, prompt: String, apiKey: String): String {
+    private fun sendOnce(wav: ByteArray, prompt: String, model: String, apiKey: String): String {
         val boundary = "papote-${System.nanoTime()}"
         val body = ByteArrayOutputStream().apply {
             fun field(name: String, value: String) = write(
                 "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray()
             )
-            field("model", MODEL)
+            field("model", model)
             field("prompt", prompt)
             write(
                 ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n" +
