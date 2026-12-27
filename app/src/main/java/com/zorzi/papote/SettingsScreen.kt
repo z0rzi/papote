@@ -107,6 +107,7 @@ fun SettingsScreen(prefs: Prefs, resumes: Int) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val say: (String) -> Unit = { scope.launch { snackbar.showSnackbar(it) } }
+    var restarting by remember { mutableStateOf(false) }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(
@@ -121,9 +122,18 @@ fun SettingsScreen(prefs: Prefs, resumes: Int) {
             Header(setup)
             SetupCard(
                 setup,
+                restarting,
                 onMic = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
                 onService = {
                     if (!ServiceSwitch.ensureOn(context) { changes++ }) context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                },
+                onRestart = {
+                    restarting = ServiceSwitch.forceRestart(context) {
+                        restarting = false
+                        changes++
+                        say(if (ServiceSwitch.isOn(context)) "Bubble restarted" else "The service is still off: try again")
+                    }
+                    if (!restarting) context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 },
                 onBattery = {
                     context.startActivity(
@@ -192,7 +202,14 @@ private fun Section(title: String, subtitle: String? = null, content: @Composabl
 }
 
 @Composable
-private fun SetupCard(setup: Setup, onMic: () -> Unit, onService: () -> Unit, onBattery: () -> Unit) {
+private fun SetupCard(
+    setup: Setup,
+    restarting: Boolean,
+    onMic: () -> Unit,
+    onService: () -> Unit,
+    onRestart: () -> Unit,
+    onBattery: () -> Unit,
+) {
     Section(
         "Setup",
         when (setup.missing) {
@@ -217,6 +234,16 @@ private fun SetupCard(setup: Setup, onMic: () -> Unit, onService: () -> Unit, on
             if (setup.battery) "Not optimised: Android leaves Papote running" else "Optimised: Android may stop Papote",
             "Allow", onBattery,
         )
+        // Always offered: the service can look on with the bubble gone.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilledTonalButton(onClick = onRestart, enabled = !restarting, modifier = Modifier.fillMaxWidth()) {
+                Text(if (restarting) "Restarting…" else "Restart the bubble")
+            }
+            Text(
+                "If the bubble no longer shows above the keyboard.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -53,7 +53,8 @@ arrives, it is pasted into the field focused when the recording started, if
 that field is still there, and otherwise goes to the clipboard. A recording
 shorter than 0.4 s, such as an accidental double tap, is discarded.
 
-The settings screen (the Papote app) shows the setup checks, a "How to use"
+The settings screen (the Papote app) shows the setup checks, a button to
+restart the bubble, a "How to use"
 card with these gestures, the API key in use (masked), the transcription model,
 the vocabulary, and a field to try dictation in. A key pasted and saved there
 overrides the one from install.sh. The model is any ID OpenAI's transcription
@@ -69,8 +70,11 @@ accessibility service itself.
 Android still turns accessibility services off after updates, crashes or OEM
 battery cleanups. With `WRITE_SECURE_SETTINGS`, Papote turns itself back on
 at boot, after an update, every 15 minutes and whenever the app is opened. It
-is also exempt from battery optimisation, so OxygenOS leaves the process
-alone.
+is also exempt from battery optimisation, though OxygenOS still kills the
+process now and then.
+
+Android sometimes keeps the service listed as on while the bubble no longer
+shows. Papote can't tell: open it and tap "Restart the bubble".
 
 ## Limits
 

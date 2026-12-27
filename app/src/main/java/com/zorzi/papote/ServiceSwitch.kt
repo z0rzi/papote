@@ -28,6 +28,9 @@ object ServiceSwitch {
     /** Android reads the setting when notified, so two writes in a row can look like none to it. */
     private const val GAP_MS = 1_000L
 
+    /** How long Android takes to bind the service again after a restart, with some margin. */
+    private const val BIND_MS = 2_000L
+
     private val main = Handler(Looper.getMainLooper())
 
     /** Callers waiting for the check under way; empty when none is. Main thread only. */
@@ -98,6 +101,24 @@ object ServiceSwitch {
     }
 
     /**
+     * Restarts the service even when it looks on: Android can keep it bound but cut off, never
+     * showing the bubble, and [isOn] can't tell. False without the permission to. [done] runs on
+     * the main thread once Android has had time to bind it again. Main thread only.
+     */
+    fun forceRestart(context: Context, done: () -> Unit): Boolean {
+        if (!canSwitchOn(context)) return false
+        waiting += done
+        if (waiting.size > 1) return true // a check is already under way, and restarts it if need be
+        return try {
+            restart(context.applicationContext)
+            true
+        } catch (e: SecurityException) {
+            waiting.clear()
+            false
+        }
+    }
+
+    /**
      * Unlists the service, then lists it again in its place, as switching it off and on in the
      * Accessibility settings does: Android binds it afresh, even after giving up on it after a crash.
      */
@@ -109,7 +130,8 @@ object ServiceSwitch {
             // Back as it was, unless something else changed the setting meanwhile.
             val now = entries(app)
             switchOn(app, if (now == others) before else now)
-            settle()
+            // Settled once bound, so that callers read it as on.
+            later(BIND_MS) { settle() }
         }
     }
 
